@@ -22,7 +22,7 @@ Tanpa install, tanpa internet, tanpa server. Bisa dikirim lewat WhatsApp dan lan
   - `… V23.S801`
   - `… NAMA S801`, `… NAMA.S801`, `… NAMA-S801`
   - Kode harus berbentuk 1–2 huruf + 2–3 angka (mis. `S801`, `AB12`) supaya kata biasa seperti `KODE` atau tahun `2024` tidak ikut dianggap kode — kecuali berada persis setelah `SN.` / `V23.`
-- **Kalau file belum punya kode ikon**: dengan centang default (*"tetap di-rename dengan menambahkan kode"*) nama file ditambah ` <KODE>` di belakang → `LAGU BARU.sty` → `LAGU BARU S802.sty` (diletakkan sebelum akhiran `(1)`). Tanpa prefiks apa pun. Hilangkan centang kalau file seperti itu mau dilewati.
+- **Kalau file belum punya kode ikon**: dengan centang default (*"tetap di-rename dengan menambahkan kode"*) nama file ditambah `.<KODE>` di belakang (pakai titik, tanpa spasi) → `LAGU BARU.sty` → `LAGU BARU.S802.sty`; `… V23 SN.STY` → `… V23 SN.S802.STY` (diletakkan sebelum akhiran `(1)`). Tanpa prefiks apa pun. Hilangkan centang kalau file seperti itu mau dilewati.
 - Prefiks `SN.` yang ada di nama file lama hanyalah bagian nama dari kreator (Saffa Nada) — aplikasi tidak menambahkannya, hanya mempertahankan teks asli saat mengganti kode.
 - Nama baru yang bentrok dengan file yang sudah ada **dilewati** (ditandai BENTROK).
 - File tersembunyi (diawali `.`) dan file sementara (`~$…`) dilewati.

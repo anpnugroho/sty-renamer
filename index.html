@@ -62,7 +62,7 @@
       </div>
     </div>
     <p id="terdeteksi" class="hint hidden"></p>
-    <label class="chk"><input id="tambah" type="checkbox" checked> <span>File yang <b>belum</b> punya kode ikon 4 karakter → tetap di-rename dengan menambahkan kode (contoh <code> S802</code>) di belakang nama. (Hapus centang kalau ingin file itu dilewati.)</span></label>
+    <label class="chk"><input id="tambah" type="checkbox" checked> <span>File yang <b>belum</b> punya kode ikon 4 karakter → tetap di-rename dengan menambahkan <code>.KODE</code> di belakang nama (contoh <code>… V23 SN.STY</code> → <code>… V23 SN.S802.STY</code>). (Hapus centang kalau ingin file itu dilewati.)</span></label>
     <p id="kodewarn" class="warn hidden">Kode ikon = 4 karakter (huruf+angka), contoh: S801.</p>
 
     <div class="actions">
@@ -214,7 +214,11 @@ function gantiKode(base, kode, tambah) {
     const konteksKuat = /^(?:SN|V\d)/i.test(m[2].replace(/\s+/g, ''));
     if (konteksKuat || RE_KODE_UMUM.test(token)) return m[1] + m[2] + kode + akhiran;
   }
-  if (tambah) return inti + ' ' + kode + akhiran;
+  if (tambah) {
+    // belum ada kode → tambahkan ".KODE" (titik, tanpa spasi) di ekor nama
+    const pemisah = /[._\s-]$/.test(inti) ? '' : '.';
+    return inti + pemisah + kode + akhiran;
+  }
   return null;
 }
 
