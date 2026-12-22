@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renamer Kode Style Yamaha</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#16202b; --muted:#5b6b7c; --line:#dbe3ec; --acc:#0f8a5f; --acc2:#0b6e4c; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:18px; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  .sub { margin:0 0 14px; color:var(--muted); font-size:.92rem; }
+  code { background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  label.field { display:block; font-weight:600; font-size:.9rem; margin-bottom:6px; }
+  input[type=text] { width:100%; padding:12px 14px; font-size:1.15rem; border:1px solid var(--line); border-radius:10px; letter-spacing:1px; text-transform:uppercase; }
+  input[type=text]:focus { outline:2px solid var(--acc); border-color:var(--acc); }
+  .small { max-width:96px; font-size:1rem; letter-spacing:0; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  .chk { display:flex; gap:8px; align-items:flex-start; margin:12px 0 4px; font-size:.9rem; color:var(--ink); }
+  .chk input { width:18px; height:18px; margin-top:2px; }
+  .warn { color:var(--warn); font-size:.85rem; margin:6px 0 0; }
+  .actions { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  button, .btn { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-weight:600; padding:13px 14px; border-radius:11px; cursor:pointer; text-align:center; }
+  button.primary, .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.primary:active { background:var(--acc2); }
+  button.ghost { background:transparent; border-color:var(--line); padding:8px 12px; font-size:.85rem; }
+  .btn { display:block; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .hint { color:var(--muted); font-size:.83rem; margin:10px 0 0; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  ul { list-style:none; margin:0; padding:0; max-height:52vh; overflow:auto; border:1px solid var(--line); border-radius:10px; }
+  li { padding:10px 12px; border-bottom:1px solid var(--line); font-size:.86rem; }
+  li:last-child { border-bottom:0; }
+  .pth { color:var(--muted); font-size:.78rem; display:block; word-break:break-all; }
+  .nm { word-break:break-all; }
+  .tag { font-size:.72rem; font-weight:700; padding:2px 7px; border-radius:99px; margin-left:6px; white-space:nowrap; }
+  .tag.ok { background:#e6f6ee; color:var(--acc2); }
+  .tag.same { background:#eef2f7; color:var(--muted); }
+  .tag.bad { background:#fdecec; color:#b91c1c; }
+  .big { width:100%; padding:15px; font-size:1.05rem; margin-top:12px; }
+  .log { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.78rem; color:var(--muted); white-space:pre-wrap; word-break:break-all; margin:0; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎹 Renamer Kode Style Yamaha</h1>
+  <p class="sub">Ganti kode <code>SN.S801</code> di semua nama file style (termasuk subfolder). Sekali jalan, langsung di folder atau ZIP.</p>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <label class="field" for="kode">Kode baru</label>
+        <input id="kode" type="text" inputmode="text" maxlength="6" placeholder="S802" autocomplete="off" spellcheck="false">
+      </div>
+      <div style="max-width:110px">
+        <label class="field" for="ext">Ekstensi</label>
+        <input id="ext" type="text" class="small" value="sty" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <p id="terdeteksi" class="hint hidden"></p>
+    <label class="chk"><input id="tambah" type="checkbox"> <span>Untuk file yang <b>belum</b> punya kode SN, tambahkan <code> SN.KODE</code> di akhir nama</span></label>
+    <p id="kodewarn" class="warn hidden">Kode umumnya 4 karakter huruf/angka (contoh: S801).</p>
+
+    <div class="actions">
+      <button id="pilihDir" class="primary" hidden>📁 Pilih Folder — rename langsung</button>
+      <label class="btn" id="pilihZipWrap">📱 Pilih Folder — hasil jadi ZIP
+        <input id="pilihZip" type="file" webkitdirectory multiple hidden>
+      </label>
+    </div>
+    <p class="hint" id="modehint"></p>
+  </section>
+
+  <section class="card hidden" id="kartuHasil">
+    <div class="bar">
+      <strong id="ringkas"></strong>
+      <button id="batal" class="ghost hidden">↩ Batalkan rename terakhir</button>
+    </div>
+    <ul id="daftar"></ul>
+    <button id="eksekusi" class="primary big">Rename Semua</button>
+  </section>
+
+  <p id="log" class="log"></p>
+</main>
+
+<script>
+/* ==== LOGIC-START ==== */
+const CRC_TAB = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TAB[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+/* ZIP sederhana (metode "store", tanpa kompresi) — cukup untuk file .sty */
+function buatZip(files) {
+  const enc = new TextEncoder();
+  const lokal = [], pusat = [];
+  let offset = 0;
+  const d = new Date();
+  const jam = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
+  const tgl = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+
+  for (const f of files) {
+    const nama = enc.encode(f.path);
+    const data = f.data;
+    const crc = crc32(data);
+
+    const lh = new Uint8Array(30 + nama.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, jam, true);
+    lv.setUint16(12, tgl, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nama.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nama, 30);
+    lokal.push(lh, data);
+
+    const ch = new Uint8Array(46 + nama.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, jam, true);
+    cv.setUint16(14, tgl, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nama.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nama, 46);
+    pusat.push(ch);
+
+    offset += lh.length + data.length;
+  }
+
+  const ukuranPusat = pusat.reduce((n, b) => n + b.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, ukuranPusat, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  const out = new Uint8Array(offset + ukuranPusat + eocd.length);
+  let p = 0;
+  for (const b of lokal) { out.set(b, p); p += b.length; }
+  for (const b of pusat) { out.set(b, p); p += b.length; }
+  out.set(eocd, p);
+  return out;
+}
+
+function rapikanKode(s) {
+  return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+/* Kembalikan nama dasar BARU (tanpa ekstensi), atau null kalau tidak diubah.
+   Aturan: ganti token setelah "SN." (boleh ada spasi: "SN .S801"), atau setelah "V23." */
+function gantiKode(base, kode, tambah) {
+  let kena = false;
+  let baru = base.replace(/\b(SN\s*\.\s*)([A-Za-z0-9]{2,8})\b/i, (m, a) => { kena = true; return a + kode; });
+  if (!kena) {
+    baru = base.replace(/\b(V\d{2,3}\s*\.\s*)([A-Za-z0-9]{2,8})\b/i, (m, a) => { kena = true; return a + kode; });
+  }
+  if (!kena && tambah) {
+    const m = base.match(/^(.*?)(\s*\(\d+\))?$/);
+    baru = m[1] + ' SN.' + kode + (m[2] || '');
+    kena = true;
+  }
+  if (!kena) return null;
+  return baru;
+}
+
+/* Cari kode SN yang ada di nama file (buat auto-isi) */
+function kodeAda(base) {
+  const a = base.match(/\bSN\s*\.\s*([A-Za-z0-9]{2,8})\b/i);
+  if (a) return a[1].toUpperCase();
+  const b = base.match(/\bV\d{2,3}\s*\.\s*([A-Za-z0-9]{2,8})\b/i);
+  return b ? b[1].toUpperCase() : null;
+}
+
+function pecahNama(nama) {
+  const i = nama.lastIndexOf('.');
+  if (i <= 0) return { base: nama, ext: '' };
+  return { base: nama.slice(0, i), ext: nama.slice(i) };
+}
+
+function extCocok(nama, ext) {
+  const e = String(ext || '').replace(/^\./, '').toLowerCase();
+  if (!e) return true;
+  return nama.toLowerCase().endsWith('.' + e);
+}
+
+/* Susun daftar rencana: [{ path, name, newName, status }] status: ubah|sama|bentrok */
+function susunRencana(items, kode, ext, tambah) {
+  const semua = new Set(items.map(x => (x.dir || '') + '/' + x.name));
+  return items.map(x => {
+    const { base, ext: e } = pecahNama(x.name);
+    const nb = gantiKode(base, kode, tambah);
+    if (nb == null) return { ...x, newName: x.name, status: 'sama' };
+    const newName = nb + e;
+    if (newName === x.name) return { ...x, newName, status: 'sama' };
+    const kunci = (x.dir || '') + '/' + newName;
+    const bentrok = semua.has(kunci) || items.some(y => y !== x && (y.dir || '') === (x.dir || '') && y.name === newName);
+    return { ...x, newName, status: bentrok ? 'bentrok' : 'ubah' };
+  });
+}
+/* ==== LOGIC-END ==== */
+
+/* ---------- UI ---------- */
+const $ = (id) => document.getElementById(id);
+const elKode = $('kode'), elExt = $('ext'), elTambah = $('tambah');
+const elHasil = $('kartuHasil'), elDaftar = $('daftar'), elRingkas = $('ringkas');
+const elLog = $('log'), elEksekusi = $('eksekusi'), elBatal = $('batal');
+const elPilihDir = $('pilihDir'), elPilihZip = $('pilihZip'), elTerdeteksi = $('terdeteksi');
+
+let mode = null;        // 'dir' | 'zip'
+let itemAwal = [];      // [{path, dir, name, handle?, dirHandle?, file?}]
+let rencana = [];
+let riwayat = [];       // [{dirHandle, oldName, newName}]
+
+const bisaDir = typeof window.showDirectoryPicker === 'function';
+if (bisaDir) { elPilihDir.hidden = false; $('pilihZipWrap').classList.add('hidden'); }
+$('modehint').textContent = bisaDir
+  ? 'Mode PC (Chrome/Edge): rename langsung di folder asli — file tidak disalin. Di HP pakai Chrome Android: tombol ini tidak muncul, otomatis pakai ZIP.'
+  : 'Browser ini tidak bisa rename langsung. Folder dipilih → hasil berisi file yang sudah di-rename dikemas jadi ZIP dan diunduh.';
+
+function catat(s) { elLog.textContent += (elLog.textContent ? '\n' : '') + s; }
+function kodeInput() { return rapikanKode(elKode.value); }
+
+function perbarui() {
+  const kode = kodeInput();
+  const ext = elExt.value.trim();
+  $('kodewarn').classList.toggle('hidden', !(kode && kode.length !== 4));
+  if (!kode || kode.length < 2) {
+    elHasil.classList.add('hidden');
+    return;
+  }
+  rencana = susunRencana(itemAwal, kode, ext, elTambah.checked);
+  const nUbah = rencana.filter(r => r.status === 'ubah').length;
+  const nSama = rencana.filter(r => r.status === 'sama').length;
+  const nBentrok = rencana.filter(r => r.status === 'bentrok').length;
+
+  elRingkas.textContent = `${itemAwal.length} file · ${nUbah} akan diubah · ${nSama} tetap · ${nBentrok} bentrok`;
+  elDaftar.textContent = '';
+  for (const r of rencana) {
+    const li = document.createElement('li');
+    const nm = document.createElement('div'); nm.className = 'nm';
+    if (r.status === 'ubah') {
+      const b = document.createElement('span'); b.textContent = r.name;
+      const a = document.createElement('span'); a.textContent = '→  ' + r.newName;
+      nm.appendChild(b); nm.appendChild(document.createElement('br')); nm.appendChild(a);
+    } else {
+      nm.textContent = r.name;
+    }
+    const tag = document.createElement('span');
+    tag.className = 'tag ' + (r.status === 'ubah' ? 'ok' : r.status === 'bentrok' ? 'bad' : 'same');
+    tag.textContent = r.status === 'ubah' ? 'UBAH' : r.status === 'bentrok' ? 'BENTROK — SKIP' : 'TETAP';
+    nm.appendChild(tag);
+    if (r.path && r.path.includes('/')) {
+      const p = document.createElement('span'); p.className = 'pth'; p.textContent = r.path.split('/').slice(0, -1).join(' / ');
+      nm.appendChild(p);
+    }
+    li.appendChild(nm);
+    elDaftar.appendChild(li);
+  }
+  elHasil.classList.remove('hidden');
+  elEksekusi.disabled = nUbah === 0;
+  elEksekusi.textContent = mode === 'dir' ? `Rename ${nUbah} file sekarang` : `Unduh ZIP (${nUbah} file sudah di-rename)`;
+  elEksekusi.classList.toggle('hidden', nUbah === 0 && mode !== 'zip');
+}
+
+/* ---------- pilih folder: PC ---------- */
+elPilihDir.addEventListener('click', async () => {
+  try {
+    const akar = await window.showDirectoryPicker({ mode: 'readwrite' });
+    mode = 'dir';
+    elLog.textContent = '';
+    itemAwal = [];
+    await telusurDir(akar, '', itemAwal);
+    siapkanHasil();
+  } catch (e) { if (e && e.name !== 'AbortError') catat('Gagal buka folder: ' + e.message); }
+});
+
+async function telusurDir(dir, prefix, out) {
+  for await (const [name, h] of dir.entries()) {
+    if (name.startsWith('.') || name.startsWith('~$')) continue;
+    if (h.kind === 'file') {
+      if (!extCocok(name, elExt.value.trim())) continue;
+      out.push({ path: prefix + name, dir: prefix.replace(/\/$/, ''), name, handle: h, dirHandle: dir });
+    } else if (h.kind === 'directory') {
+      await telusurDir(h, prefix + name + '/', out);
+    }
+  }
+}
+
+/* ---------- pilih folder: HP / browser lain ---------- */
+elPilihZip.addEventListener('change', async (ev) => {
+  const files = [...ev.target.files];
+  if (!files.length) return;
+  mode = 'zip';
+  elLog.textContent = '';
+  itemAwal = [];
+  for (const f of files) {
+    const rel = f.webkitRelativePath || f.name;
+    const bagian = rel.split('/');
+    const path = bagian.length > 1 ? bagian.slice(1).join('/') : f.name;  // buang nama folder root
+    const nama = bagian[bagian.length - 1];
+    if (nama.startsWith('.') || nama.startsWith('~$')) continue;
+    if (!extCocok(nama, elExt.value.trim())) continue;
+    itemAwal.push({ path, dir: path.split('/').slice(0, -1).join('/'), name: nama, file: f });
+  }
+  siapkanHasil();
+});
+
+function siapkanHasil() {
+  if (!itemAwal.length) { catat('Tidak ada file .' + (elExt.value.trim() || 'sty') + ' yang ditemukan.'); return; }
+  if (!kodeInput() || kodeInput().length < 2) {
+    const k = kodeAda(pecahNama(itemAwal[0].name).base);
+    if (k) { elKode.value = k; elTerdeteksi.textContent = 'Kode terdeteksi: ' + k + ' — ganti di kotak atas.'; elTerdeteksi.classList.remove('hidden'); }
+    else { elTerdeteksi.textContent = 'Kode sekarang tidak terdeteksi. Isi kode baru dulu.'; elTerdeteksi.classList.remove('hidden'); }
+  }
+  perbarui();
+}
+
+elKode.addEventListener('input', () => { elKode.value = rapikanKode(elKode.value); perbarui(); });
+elExt.addEventListener('input', () => { if (itemAwal.length) siapkanHasil(); });
+elTambah.addEventListener('change', perbarui);
+
+/* ---------- eksekusi: rename langsung (PC) ---------- */
+elEksekusi.addEventListener('click', async () => {
+  if (mode !== 'dir') { unduhZip(); return; }
+  elEksekusi.disabled = true;
+  elBatal.classList.add('hidden');
+  let berhasil = 0, gagal = 0;
+  for (const r of rencana.filter(x => x.status === 'ubah')) {
+    try {
+      const file = await r.handle.getFile();
+      const baru = await r.dirHandle.getFileHandle(r.newName, { create: true });
+      const w = await baru.createWritable();
+      await w.write(file);
+      await w.close();
+      await r.dirHandle.removeEntry(r.name);
+      riwayat.push({ dirHandle: r.dirHandle, oldName: r.name, newName: r.newName });
+      const asal = itemAwal.find(x => x.path === r.path);
+      if (asal) { asal.name = r.newName; asal.handle = baru; }
+      r.name = r.newName; r.handle = baru; r.status = 'sama';
+      berhasil++;
+    } catch (e) {
+      gagal++;
+      catat('GAGAL: ' + r.path + ' — ' + e.message);
+    }
+  }
+  catat(`Selesai: ${berhasil} di-rename, ${gagal} gagal.`);
+  elBatal.classList.toggle('hidden', riwayat.length === 0);
+  perbarui();
+  elEksekusi.disabled = true;
+});
+
+/* ---------- batalkan (PC) ---------- */
+elBatal.addEventListener('click', async () => {
+  elBatal.disabled = true;
+  let ok = 0, gagal = 0;
+  const dipulihkan = [];
+  for (const op of riwayat.slice().reverse()) {
+    try {
+      const file = await op.dirHandle.getFileHandle(op.newName).then(h => h.getFile());
+      const lama = await op.dirHandle.getFileHandle(op.oldName, { create: true });
+      const w = await lama.createWritable();
+      await w.write(file);
+      await w.close();
+      await op.dirHandle.removeEntry(op.newName);
+      ok++;
+      dipulihkan.push({ ...op, lama });
+    } catch (e) { gagal++; catat('GAGAL kembalikan: ' + op.oldName + ' — ' + e.message); }
+  }
+  for (const op of dipulihkan) {
+    const it = itemAwal.find(x => x.dirHandle === op.dirHandle && x.name === op.newName);
+    if (it) { it.name = op.oldName; it.handle = op.lama; }
+  }
+  riwayat = [];
+  catat(`Dibatalkan: ${ok} dikembalikan, ${gagal} gagal.`);
+  elBatal.classList.add('hidden');
+  elBatal.disabled = false;
+  perbarui();
+});
+
+/* ---------- unduh ZIP (HP) ---------- */
+async function unduhZip() {
+  const daftar = rencana.filter(r => r.status === 'ubah');
+  if (!daftar.length) { catat('Tidak ada yang perlu diubah.'); return; }
+  elEksekusi.disabled = true;
+  elEksekusi.textContent = 'Menyiapkan ZIP…';
+  try {
+    const isi = [];
+    for (const r of daftar) {
+      const buf = new Uint8Array(await r.file.arrayBuffer());
+      const path = (r.dir ? r.dir + '/' : '') + r.newName;
+      isi.push({ path, data: buf });
+    }
+    const zip = buatZip(isi);
+    const blob = new Blob([zip], { type: 'application/zip' });
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = `Style-${kodeInput()}.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    catat(`ZIP siap: ${daftar.length} file → Style-${kodeInput()}.zip. Ekstrak lalu salin ke USB/flashdisk keyboard.`);
+  } catch (e) {
+    catat('Gagal membuat ZIP: ' + e.message);
+  }
+  elEksekusi.disabled = false;
+  perbarui();
+}
+</script>
+</body>
+</html>
