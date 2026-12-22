@@ -48,7 +48,7 @@
 <body>
 <main>
   <h1>🎹 Renamer Kode Ikon Style Yamaha</h1>
-  <p class="sub">Ganti 4 karakter <b>kode ikon</b> di nama file style — contoh <code>S801</code> pada <code>… V23 SN.S801.sty</code> → <code>S802</code>. Teks lain (termasuk <code>SN.</code>) tidak berubah. Semua subfolder ikut.</p>
+  <p class="sub">Ganti 4 karakter <b>kode ikon</b> di nama file style — contoh <code>S801</code> pada <code>… V23 SN.S801.sty</code> → <code>S802</code>. Teks lain tidak berubah. Semua subfolder ikut.</p>
 
   <section class="card">
     <div class="row">
@@ -62,7 +62,7 @@
       </div>
     </div>
     <p id="terdeteksi" class="hint hidden"></p>
-    <label class="chk"><input id="tambah" type="checkbox" checked> <span>File yang <b>belum</b> punya kode ikon 4 karakter → tetap di-rename dengan menambahkan <code> SN.KODE</code> di belakang nama. (Hapus centang kalau ingin file itu dilewati.)</span></label>
+    <label class="chk"><input id="tambah" type="checkbox" checked> <span>File yang <b>belum</b> punya kode ikon 4 karakter → tetap di-rename dengan menambahkan kode (contoh <code> S802</code>) di belakang nama. (Hapus centang kalau ingin file itu dilewati.)</span></label>
     <p id="kodewarn" class="warn hidden">Kode ikon = 4 karakter (huruf+angka), contoh: S801.</p>
 
     <div class="actions">
@@ -214,7 +214,7 @@ function gantiKode(base, kode, tambah) {
     const konteksKuat = /^(?:SN|V\d)/i.test(m[2].replace(/\s+/g, ''));
     if (konteksKuat || RE_KODE_UMUM.test(token)) return m[1] + m[2] + kode + akhiran;
   }
-  if (tambah) return inti + ' SN.' + kode + akhiran;
+  if (tambah) return inti + ' ' + kode + akhiran;
   return null;
 }
 
