@@ -30,6 +30,8 @@ Tanpa install, tanpa internet, tanpa server. Bisa dikirim lewat WhatsApp dan lan
 
 ## Batasan
 
+- Daftar pratinjau dibatasi **20 baris** (perubahan di atas) supaya tombol Rename selalu kelihatan walau file ratusan; total dan jumlah yang berubah tetap ditampilkan di ringkasan.
+
 - Rename langsung butuh Chrome/Edge desktop (File System Access API). Browser HP memakai jalur ZIP.
 - Folder yang dipilih lewat ZIP: struktur subfolder dipertahankan.
 - Di iPhone/iPad, pemilih folder dibatasi Safari — kalau tidak muncul, pakai Chrome Android/desktop.
